@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { api, type RealtimeSyncStatus } from '../lib/api';
 import { auth, signInWithGoogleFirebase, signOutFirebase } from '../lib/firebase';
-import { ALL_SPECIALTIES } from '../data/clinicalData';
+import { ALL_SPECIALTIES } from '../lib/clinicalReference';
 import type { UserProfile } from '../types/clinical';
 import { PWAInstallButton } from './PWAInstallButton';
 

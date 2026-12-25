@@ -40,7 +40,7 @@ import {
   findMatchingKnowledge,
   generatePreliminaryInference,
   interpretBarthelScore,
-} from '../data/clinicalData';
+} from '../lib/clinicalReference';
 import {
   buildReportComparisonSnapshot,
   evaluateClinicalStatus,

@@ -1,4 +1,4 @@
-import { GONIOMETRY_ITEMS, MUSCLE_TESTING_ITEMS, computeBarthelTotal } from '../data/clinicalData';
+import { GONIOMETRY_ITEMS, MUSCLE_TESTING_ITEMS, computeBarthelTotal } from './clinicalReference';
 import type {
   ClinicalBilanData,
   EvaluationQuestionnaire,

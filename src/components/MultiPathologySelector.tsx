@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, Plus, Search, X } from 'lucide-react';
-import { PATHOLOGY_CATEGORIES } from '../data/clinicalData';
+import { PATHOLOGY_CATEGORIES } from '../lib/clinicalReference';
 
 interface MultiPathologySelectorProps {
   selected: string[];

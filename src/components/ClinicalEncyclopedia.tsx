@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Search, ShieldAlert, CheckCircle2, AlertTriangle, Ban } from 'lucide-react';
-import { CLINICAL_KNOWLEDGE_BASE } from '../data/clinicalData';
+import { CLINICAL_KNOWLEDGE_BASE } from '../lib/clinicalReference';
 
 interface ClinicalEncyclopediaProps {
   initialCategory?: string;

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { api, setAuthToken } from '../lib/api';
 import { signInWithGoogleFirebase } from '../lib/firebase';
-import { ALL_SPECIALTIES } from '../data/clinicalData';
+import { ALL_SPECIALTIES } from '../lib/clinicalReference';
 import type { UserProfile } from '../types/clinical';
 import { PWAInstallButton } from './PWAInstallButton';
 import { SkeletonLogo } from './SkeletonLogo';
