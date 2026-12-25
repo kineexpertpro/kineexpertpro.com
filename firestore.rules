@@ -1,0 +1,253 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'kineexpertpro@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    // Validation blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'clinicCity', 'phone', 'specialty', 'role', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && (!('clinicCity' in data) || (data.clinicCity is string && data.clinicCity.size() <= 140))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 100))
+        && data.role in ['practitioner', 'admin']
+        && data.status in ['active', 'trial', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPatient(data) {
+      return data.keys().hasAll(['ownerId', 'fullName', 'age', 'sex', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'fullName', 'age', 'sex', 'phone', 'profession', 'prescribingDoctor', 'startDate', 'heightCm', 'weightKg', 'morphotype', 'pathologies', 'chronicConditions', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.age is number && data.age >= 0 && data.age <= 130
+        && data.sex in ['Femme', 'Homme', 'Autre']
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('profession' in data) || (data.profession is string && data.profession.size() <= 120))
+        && (!('prescribingDoctor' in data) || (data.prescribingDoctor is string && data.prescribingDoctor.size() <= 120))
+        && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 30))
+        && (!('heightCm' in data) || (data.heightCm is number && data.heightCm >= 0 && data.heightCm <= 300))
+        && (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 400))
+        && (!('morphotype' in data) || data.morphotype in ['Ectomorphe', 'Mésomorphe', 'Endomorphe'])
+        && (!('pathologies' in data) || (data.pathologies is list && data.pathologies.size() <= 30 && (data.pathologies.size() == 0 || data.pathologies[0] is string)))
+        && (!('chronicConditions' in data) || (data.chronicConditions is list && data.chronicConditions.size() <= 30 && (data.chronicConditions.size() == 0 || data.chronicConditions[0] is string)))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBilan(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'patientId', 'summary', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isValidId(data.patientId)
+        && (!('summary' in data) || (data.summary is string && data.summary.size() <= 2000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionLog(data) {
+      return data.keys().hasAll(['ownerId', 'patientId', 'sessionNumber', 'date', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'patientId', 'sessionNumber', 'date', 'notes', 'createdAt'])
+        && isValidId(data.ownerId)
+        && isValidId(data.patientId)
+        && data.sessionNumber is number && data.sessionNumber >= 1 && data.sessionNumber <= 1000
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 30
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['ownerId', 'enableArabicTranslation', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'enableArabicTranslation', 'clinicName', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.enableArabicTranslation is bool
+        && (!('clinicName' in data) || (data.clinicName is string && data.clinicName.size() <= 120))
+        && data.updatedAt is timestamp;
+    }
+
+    // Trusted admins registry (read own or admin; write denied from client)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Practitioner profiles (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'practitioner'
+        && incoming().status == 'trial'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'clinicCity', 'phone', 'specialty', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Patient records (strict owner isolation)
+    match /patients/{patientId} {
+      allow get: if isValidId(patientId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(patientId)
+        && isVerified()
+        && isValidPatient(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(patientId)
+        && isVerified()
+        && isValidPatient(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'age', 'sex', 'phone', 'profession', 'prescribingDoctor',
+              'startDate', 'heightCm', 'weightKg', 'morphotype', 'pathologies',
+              'chronicConditions', 'notes', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(patientId) && isVerified() && (isOwner(existing().ownerId) || isAdmin());
+
+      // Bilans subcollection gated by parent patient
+      match /bilans/{bilanId} {
+        function parentPatient() {
+          return get(/databases/$(database)/documents/patients/$(patientId)).data;
+        }
+        allow get: if isValidId(patientId) && isValidId(bilanId) && isSignedIn() && (isOwner(existing().ownerId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(patientId) && isValidId(bilanId)
+          && isVerified()
+          && isValidBilan(incoming())
+          && incoming().patientId == patientId
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/patients/$(patientId))
+          && parentPatient().ownerId == request.auth.uid;
+        allow update: if isValidId(patientId) && isValidId(bilanId)
+          && isVerified()
+          && isValidBilan(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().patientId == existing().patientId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              isOwner(existing().ownerId)
+              && parentPatient().ownerId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(patientId) && isValidId(bilanId) && isVerified() && (isOwner(existing().ownerId) || isAdmin());
+      }
+
+      // Session logs subcollection gated by parent patient
+      match /sessions/{sessionId} {
+        function parentPatient() {
+          return get(/databases/$(database)/documents/patients/$(patientId)).data;
+        }
+        allow get: if isValidId(patientId) && isValidId(sessionId) && isSignedIn() && (isOwner(existing().ownerId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isValidId(patientId) && isValidId(sessionId)
+          && isVerified()
+          && isValidSessionLog(incoming())
+          && incoming().patientId == patientId
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/patients/$(patientId))
+          && parentPatient().ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(patientId) && isValidId(sessionId) && isVerified() && (isOwner(existing().ownerId) || isAdmin());
+      }
+    }
+
+    // Practitioner settings
+    match /settings/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidSettings(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidSettings(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['enableArabicTranslation', 'clinicName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil privé d'un praticien kinésithérapeute synchronisé via Firebase.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "clinicCity": { "type": "string", "maxLength": 140 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "specialty": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["practitioner", "admin"] },
+        "status": { "type": "string", "enum": ["active", "trial", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "status", "createdAt", "updatedAt"]
+    },
+    "PatientRecord": {
+      "title": "PatientRecord",
+      "description": "Dossier patient isolé par praticien propriétaire.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "age": { "type": "number" },
+        "sex": { "type": "string", "enum": ["Femme", "Homme", "Autre"] },
+        "phone": { "type": "string", "maxLength": 40 },
+        "profession": { "type": "string", "maxLength": 120 },
+        "prescribingDoctor": { "type": "string", "maxLength": 120 },
+        "startDate": { "type": "string", "maxLength": 30 },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "morphotype": { "type": "string", "enum": ["Ectomorphe", "Mésomorphe", "Endomorphe"] },
+        "pathologies": { "type": "array" },
+        "chronicConditions": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fullName", "age", "sex", "createdAt", "updatedAt"]
+    },
+    "ClinicalBilan": {
+      "title": "ClinicalBilan",
+      "description": "Bilan clinique complet en 10 étapes rattaché à un patient.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "createdAt", "updatedAt"]
+    },
+    "SessionLog": {
+      "title": "SessionLog",
+      "description": "Séance de rééducation validée pour un patient.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionNumber": { "type": "number" },
+        "date": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "patientId", "sessionNumber", "date", "createdAt"]
+    },
+    "PractitionerSettings": {
+      "title": "PractitionerSettings",
+      "description": "Paramètres personnels du praticien.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "enableArabicTranslation": { "type": "boolean" },
+        "clinicName": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "enableArabicTranslation", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Profil privé du praticien (PII isolée)."
+    },
+    "/patients/{patientId}": {
+      "schema": { "$ref": "PatientRecord" },
+      "description": "Dossiers patients isolés par praticien propriétaire."
+    },
+    "/patients/{patientId}/bilans/{bilanId}": {
+      "schema": { "$ref": "ClinicalBilan" },
+      "description": "Bilans cliniques en 10 étapes liés au dossier patient."
+    },
+    "/patients/{patientId}/sessions/{sessionId}": {
+      "schema": { "$ref": "SessionLog" },
+      "description": "Historique des séances validées liées au patient."
+    },
+    "/settings/{userId}": {
+      "schema": { "$ref": "PractitionerSettings" },
+      "description": "Préférences d'interface et option de traduction FR-AR par praticien."
+    }
+  }
+}

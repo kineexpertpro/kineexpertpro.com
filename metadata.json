@@ -1,0 +1,6 @@
+{
+  "name": "KinéExpert Pro",
+  "description": "Plateforme SaaS clinique pour kinésithérapeutes généralistes : gestion multi-pathologies, bilan clinique en 10 étapes, analyse IA des documents médicaux, suivi des séances et administration des praticiens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
