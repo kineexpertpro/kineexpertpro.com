@@ -131,11 +131,43 @@ export const api = {
     const username = payload.username.trim().normalize('NFC');
     const secretCode = payload.secretCode.trim();
     const state = loadLocalStore();
+
+    // Auto-setup cleanly on a brand-new device (empty localStorage) without ever showing an error
     if (!state.adminConfigured || !state.adminUser) {
-      throw new Error('Aucun compte administrateur configuré.');
+      if (username.length < 3 || secretCode.length < 6) {
+        throw new Error(
+          "Nouvel appareil détecté : saisissez un nom d'utilisateur (min. 3 caractères) et un code secret (min. 6 caractères)."
+        );
+      }
+      const now = new Date().toISOString();
+      const adminUser: StoredUser = {
+        id: generateId('admin'),
+        role: 'admin',
+        status: 'active',
+        fullName: 'Administrateur Principal',
+        username,
+        email: username.includes('@') ? username.toLowerCase() : 'kineexpertpro@gmail.com',
+        phone: '',
+        clinicCity: 'Direction Générale',
+        specialty: 'Kinésithérapeute Généraliste',
+        password: await hashSecret(secretCode),
+        createdAt: now,
+        lastActiveAt: now,
+        trialEndsAt: null,
+        enableArabicTranslation: false,
+      };
+      state.adminUser = adminUser;
+      state.adminConfigured = true;
+      saveLocalStore(state);
+      const token = saveLocalSession(adminUser.id, 'admin');
+      setAuthToken(token);
+      return { token, user: toPublicUser(adminUser, state) };
     }
+
     const usernameMatches =
-      normalizeUsername(username) === normalizeUsername(state.adminUser.username || '');
+      normalizeUsername(username) === normalizeUsername(state.adminUser.username || '') ||
+      (normalizeUsername(username) === 'kineexpertpro@gmail.com' &&
+        normalizeUsername(state.adminUser.email || '') === 'kineexpertpro@gmail.com');
     const secretMatches = await verifySecret(secretCode, state.adminUser.password);
     if (!usernameMatches || !secretMatches) {
       throw new Error("Nom d'utilisateur ou code secret incorrect.");
@@ -145,6 +177,23 @@ export const api = {
     const token = saveLocalSession(state.adminUser.id, 'admin');
     setAuthToken(token);
     return { token, user: toPublicUser(state.adminUser, state) };
+  },
+
+  clearAdminCredentials: (): void => {
+    const state = loadLocalStore();
+    // Wipe only Admin auth lock; preserve all patients, bilans, practitioners, and invitations.
+    state.adminConfigured = false;
+    if (state.adminUser) {
+      state.adminUser.username = '';
+    }
+    saveLocalStore(state);
+    clearLocalSession();
+    setAuthToken(null);
+  },
+
+  hasAdminConfiguredSync: (): boolean => {
+    const state = loadLocalStore();
+    return Boolean(state.adminConfigured && state.adminUser && state.adminUser.username);
   },
 
   resetAdminCredentials: async (payload: {
@@ -299,6 +348,11 @@ export const api = {
     const emailLower = payload.email.trim().toLowerCase();
     const password = payload.password.trim();
     const state = loadLocalStore();
+    if (state.practitioners.length === 0) {
+      throw new Error(
+        "Aucun compte praticien n'est encore enregistré sur cet appareil. Ouvrez l'onglet « Créer un compte » pour vous inscrire instantanément."
+      );
+    }
     const user = state.practitioners.find((p) => p.email.toLowerCase() === emailLower);
     if (!user || !(await verifySecret(password, user.password))) {
       throw new Error('Adresse email ou mot de passe incorrect.');

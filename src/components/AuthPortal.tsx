@@ -9,7 +9,6 @@ import {
   KeyRound,
   RotateCcw,
   ArrowLeft,
-  CheckCircle2,
   Eye,
   EyeOff,
 } from 'lucide-react';
@@ -32,8 +31,10 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
   suspendedMessage,
   onClearSuspended,
 }) => {
-  const [loadingStatus, setLoadingStatus] = useState(true);
-  const [adminConfigured, setAdminConfigured] = useState(true);
+  const [loadingStatus, setLoadingStatus] = useState(false);
+  const [adminConfigured, setAdminConfigured] = useState<boolean>(() =>
+    api.hasAdminConfiguredSync()
+  );
   const [portalMode, setPortalMode] = useState<'admin' | 'practitioner'>('admin');
   const [practitionerTab, setPractitionerTab] = useState<'login' | 'register'>('login');
 
@@ -74,20 +75,11 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
       setRegInviteCode(invite.toUpperCase());
       setPortalMode('practitioner');
       setPractitionerTab('register');
+    } else if (!api.hasAdminConfiguredSync()) {
+      setPortalMode('admin');
+      setAdminConfigured(false);
     }
-
-    api
-      .authStatus()
-      .then((res) => {
-        setAdminConfigured(res.adminConfigured);
-        if (!res.adminConfigured && !invite) {
-          setPortalMode('admin');
-        }
-      })
-      .catch(() => {
-        setAdminConfigured(false);
-      })
-      .finally(() => setLoadingStatus(false));
+    setLoadingStatus(false);
   }, []);
 
   if (suspendedMessage) {
@@ -562,9 +554,13 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      api.clearAdminCredentials();
+                      setAdminUsername('');
+                      setAdminSecret('');
                       setResetUsername('');
                       setResetSecret('');
-                      setShowAdminReset(true);
+                      setShowAdminReset(false);
+                      setAdminConfigured(false);
                       setError(null);
                     }}
                     className="flex w-full items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 py-2.5 px-4 text-xs font-semibold text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer"

@@ -124,20 +124,25 @@ export function normalizeUsername(value: string): string {
   return value.trim().normalize('NFC').toLowerCase();
 }
 
+let memoryStore: LocalStoreState | null = null;
+let memorySession: LocalSession | null = null;
+
 export function loadLocalStore(): LocalStoreState {
   try {
     const raw = window.localStorage.getItem(STORE_KEY);
-    if (!raw) return defaultState();
+    if (!raw) return memoryStore ?? defaultState();
     const parsed = JSON.parse(raw) as Partial<LocalStoreState>;
-    return {
+    const hydrated: LocalStoreState = {
       adminConfigured: Boolean(parsed.adminConfigured && parsed.adminUser),
       adminUser: parsed.adminUser ?? null,
       practitioners: Array.isArray(parsed.practitioners) ? parsed.practitioners : [],
       invitations: Array.isArray(parsed.invitations) ? parsed.invitations : [],
       patients: Array.isArray(parsed.patients) ? parsed.patients : [],
     };
+    memoryStore = hydrated;
+    return hydrated;
   } catch {
-    return defaultState();
+    return memoryStore ?? defaultState();
   }
 }
 
@@ -197,20 +202,22 @@ export function emitLocalEvent(type: string, payload?: Record<string, unknown>):
 }
 
 export function saveLocalStore(state: LocalStoreState): void {
+  memoryStore = state;
   try {
     window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
   } catch {
-    throw new Error('Espace de stockage local saturé ou bloqué par le navigateur.');
+    // Keep operating cleanly from in-memory store if mobile private mode blocks writes
   }
 }
 
 export function saveLocalSession(userId: string, role: 'admin' | 'practitioner'): string {
   const token = `local_${randomHex(16)}`;
   const session: LocalSession = { token, userId, role, createdAt: Date.now() };
+  memorySession = session;
   try {
     window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   } catch {
-    // ignore session storage errors
+    // Keep active session in memory if sessionStorage is unavailable
   }
   return token;
 }
@@ -218,16 +225,19 @@ export function saveLocalSession(userId: string, role: 'admin' | 'practitioner')
 export function loadLocalSession(expectedToken?: string | null): LocalSession | null {
   try {
     const raw = window.sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as LocalSession;
-    if (expectedToken && parsed.token !== expectedToken) return null;
+    const parsed = raw ? (JSON.parse(raw) as LocalSession) : memorySession;
+    if (!parsed) return null;
+    if (expectedToken && parsed.token !== expectedToken) return memorySession?.token === expectedToken ? memorySession : null;
     return parsed;
   } catch {
-    return null;
+    if (!memorySession) return null;
+    if (expectedToken && memorySession.token !== expectedToken) return null;
+    return memorySession;
   }
 }
 
 export function clearLocalSession(): void {
+  memorySession = null;
   try {
     window.sessionStorage.removeItem(SESSION_KEY);
   } catch {

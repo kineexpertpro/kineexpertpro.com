@@ -39,7 +39,6 @@ import {
   setSuspendedHandler,
   type RealtimeSyncStatus,
 } from './lib/api';
-import { testFirestoreConnection } from './lib/firebase';
 import { getEvolutionBadgeClasses } from './lib/reportUtils';
 import type { EvolutionStatus, PatientRecord, UserProfile } from './types/clinical';
 import { AuthPortal } from './components/AuthPortal';
@@ -205,7 +204,6 @@ function AppInner() {
     } catch {
       // Ignore storage access errors in restricted browsers
     }
-    testFirestoreConnection();
     setSuspendedHandler((msg) => {
       setAuthToken(null);
       setUser(null);
