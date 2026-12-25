@@ -20,6 +20,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  QrCode,
   RefreshCw,
   Search,
   Settings,
@@ -46,7 +47,12 @@ import { PatientStepperWorkspace } from './components/PatientStepperWorkspace';
 import { ClinicalEncyclopedia } from './components/ClinicalEncyclopedia';
 import { AdminConsole } from './components/AdminConsole';
 import { SettingsView } from './components/SettingsView';
-import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import {
+  MobileInstallBanner,
+  OfflineIndicator,
+  PWAInstallButton,
+} from './components/PWAInstallButton';
+import { ShareAppModal } from './components/ShareAppModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SkeletonLogo } from './components/SkeletonLogo';
 
@@ -160,6 +166,7 @@ function AppInner() {
 
   // Quick new patient modal
   const [showNewPatient, setShowNewPatient] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [newPatientTargetStep, setNewPatientTargetStep] = useState<number>(1);
   const [newLastName, setNewLastName] = useState('');
   const [newFirstName, setNewFirstName] = useState('');
@@ -414,14 +421,8 @@ function AppInner() {
     }
   };
 
-  const handleShareApp = async () => {
-    const url = window.location.origin;
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast('Lien de l’application copié dans le presse-papiers.');
-    } catch {
-      showToast(`Lien : ${url}`);
-    }
+  const handleShareApp = () => {
+    setShowShareModal(true);
   };
 
   const handleQuickImportDocs = () => {
@@ -506,6 +507,7 @@ function AppInner() {
           suspendedMessage={suspendedMessage}
           onClearSuspended={() => setSuspendedMessage(null)}
         />
+        <MobileInstallBanner />
         <OfflineIndicator />
       </>
     );
@@ -844,7 +846,18 @@ function AppInner() {
                 </div>
               </div>
             </nav>
-            <div className="border-t border-white/10 p-4">
+            <div className="border-t border-white/10 p-4 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowShareModal(true);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg bg-[#0D9488] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#0F766E] cursor-pointer"
+              >
+                <QrCode className="h-4 w-4" />
+                Inviter un confrère (QR Code)
+              </button>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -963,6 +976,16 @@ function AppInner() {
             <div className="hidden 2xl:block">
               <PWAInstallButton />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowShareModal(true)}
+              title="Inviter un kinésithérapeute — Lien, QR Code, WhatsApp & Email"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0B132B] hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <QrCode className="h-4 w-4 text-[#0D9488]" />
+              <span>Inviter</span>
+            </button>
 
             <button
               type="button"
@@ -1345,7 +1368,7 @@ function AppInner() {
                             Partager l’Application
                           </p>
                           <p className="text-[11px] text-slate-500 truncate">
-                            Copier le lien d’accès de la plateforme
+                            QR Code, WhatsApp, Email & lien direct
                           </p>
                         </div>
                       </div>
@@ -1746,6 +1769,11 @@ function AppInner() {
         </div>
       )}
 
+      {showShareModal && (
+        <ShareAppModal onClose={() => setShowShareModal(false)} />
+      )}
+
+      <MobileInstallBanner />
       <OfflineIndicator />
     </div>
   );

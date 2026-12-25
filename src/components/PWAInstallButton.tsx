@@ -86,9 +86,88 @@ export const OfflineIndicator: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-900 shadow-sm">
+    <div className="fixed bottom-20 md:bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-900 shadow-sm">
       <WifiOff className="h-3.5 w-3.5 text-amber-700" />
       Mode hors ligne — Données en cache utilisées.
+    </div>
+  );
+};
+
+const INSTALL_BANNER_DISMISSED_KEY = 'kine_install_banner_dismissed';
+
+export const MobileInstallBanner: React.FC = () => {
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const [dismissed, setDismissed] = useState(true);
+
+  React.useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(INSTALL_BANNER_DISMISSED_KEY);
+      if (saved === '1') {
+        setDismissed(true);
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    const isMobileViewport = window.matchMedia('(max-width: 767px)').matches;
+    if (isMobileViewport) {
+      setDismissed(false);
+    }
+  }, []);
+
+  if (isInstalled || dismissed || (!isInstallable && !isIOS)) {
+    return null;
+  }
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  return (
+    <div className="no-print md:hidden fixed bottom-[72px] inset-x-3 z-40 rounded-xl border border-teal-200 bg-[#0B132B] text-white p-3.5 shadow-xl flex items-center justify-between gap-3">
+      <div className="flex items-start gap-2.5 min-w-0">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/20 text-teal-300 shrink-0 mt-0.5">
+          <Smartphone className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-white truncate">
+            Installer KinéExpert Pro
+          </p>
+          <p className="text-[11px] text-slate-300 leading-snug mt-0.5">
+            {isIOS
+              ? 'Safari : appuyez sur Partager puis « Sur l’écran d’accueil ».'
+              : 'Ajoutez l’application sur votre écran d’accueil pour un accès direct.'}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        {isInstallable && (
+          <button
+            type="button"
+            onClick={async () => {
+              const ok = await install();
+              if (ok) handleDismiss();
+            }}
+            className="rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
+          >
+            Installer
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="rounded-lg p-1.5 text-slate-400 hover:text-white cursor-pointer"
+          aria-label="Fermer la bannière"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
     </div>
   );
 };

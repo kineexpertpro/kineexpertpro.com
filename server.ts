@@ -807,6 +807,21 @@ app.post('/api/realtime/sync', requireAuth, (req: AuthedRequest, res: Response) 
   res.json(payload);
 });
 
+app.get('/api/system/status', requireAuth, (_req: AuthedRequest, res: Response) => {
+  const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
+  const aiConfigured =
+    geminiKey.length > 0 && !/^MY_.*API_?KEY/i.test(geminiKey) && geminiKey !== 'placeholder';
+  const firebaseConfigPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+  const cloudDatabaseConfigured = fs.existsSync(firebaseConfigPath);
+  res.json({
+    aiConfigured,
+    realtimeActive: true,
+    activeConnections: realtimeClients.size,
+    cloudDatabaseConfigured,
+    mode: process.env.NODE_ENV === 'production' ? 'production' : 'local',
+  });
+});
+
 // ========================
 // SUPER-ADMIN ROUTES
 // ========================

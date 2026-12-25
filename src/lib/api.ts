@@ -214,6 +214,15 @@ export const api = {
       patients: PatientRecord[];
       adminActivePractitioners?: number;
     }>('/api/realtime/sync', { method: 'POST' }),
+
+  systemStatus: () =>
+    apiRequest<{
+      aiConfigured: boolean;
+      realtimeActive: boolean;
+      activeConnections: number;
+      cloudDatabaseConfigured: boolean;
+      mode: 'production' | 'local';
+    }>('/api/system/status'),
 };
 
 export type RealtimeSyncStatus = 'connecting' | 'connected' | 'reconnecting' | 'offline';

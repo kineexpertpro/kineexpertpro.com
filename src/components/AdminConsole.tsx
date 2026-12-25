@@ -5,6 +5,7 @@ import {
   Link2,
   Mail,
   MessageCircle,
+  QrCode,
   RefreshCw,
   ShieldBan,
   ShieldCheck,
@@ -25,6 +26,7 @@ import type {
   UserProfile,
 } from '../types/clinical';
 import { ReportPreviewModal } from './ReportPreviewModal';
+import { ShareAppModal } from './ShareAppModal';
 import { getEvolutionBadgeClasses } from '../lib/reportUtils';
 
 interface AdminConsoleProps {
@@ -53,6 +55,11 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({ section = 'all', syn
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [shareTarget, setShareTarget] = useState<{
+    inviteCode?: string;
+    trialLabel?: string;
+    note?: string;
+  } | null>(null);
 
   const loadOverview = async () => {
     setLoading(true);
@@ -234,14 +241,24 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({ section = 'all', syn
               : 'Supervision des accès, génération des invitations en 1 clic et suivi d’activité des kinésithérapeutes invités.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={loadOverview}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Actualiser
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShareTarget({})}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0F766E] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <QrCode className="h-3.5 w-3.5" />
+            Partager & QR Code
+          </button>
+          <button
+            type="button"
+            onClick={loadOverview}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Actualiser
+          </button>
+        </div>
       </div>
 
       {feedback && (
@@ -411,6 +428,20 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({ section = 'all', syn
                   >
                     <Mail className="h-3.5 w-3.5" />
                     Envoyer par Email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShareTarget({
+                        inviteCode: inv.code,
+                        trialLabel: inv.trialDays ? `Essai ${inv.trialDays} j` : 'Accès illimité',
+                        note: inv.note,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-100 cursor-pointer whitespace-nowrap"
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    QR Code
                   </button>
                   <button
                     type="button"
@@ -719,6 +750,15 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({ section = 'all', syn
           enableArabicTranslation={false}
           readOnly
           onClose={() => setInspectedReport(null)}
+        />
+      )}
+
+      {shareTarget && (
+        <ShareAppModal
+          inviteCode={shareTarget.inviteCode}
+          trialLabel={shareTarget.trialLabel}
+          note={shareTarget.note}
+          onClose={() => setShareTarget(null)}
         />
       )}
     </div>
