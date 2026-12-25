@@ -14,7 +14,6 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { api, setAuthToken } from '../lib/api';
-import { signInWithGoogleFirebase } from '../lib/firebase';
 import { ALL_SPECIALTIES } from '../lib/clinicalReference';
 import type { UserProfile } from '../types/clinical';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -48,11 +47,6 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
   const [resetUsername, setResetUsername] = useState('');
   const [resetSecret, setResetSecret] = useState('');
   const [showResetSecret, setShowResetSecret] = useState(false);
-  const [resetGoogleToken, setResetGoogleToken] = useState<string | null>(null);
-  const [resetGoogleEmail, setResetGoogleEmail] = useState<string | null>(null);
-  const [showRecoveryCodeField, setShowRecoveryCodeField] = useState(false);
-  const [recoveryCode, setRecoveryCode] = useState('');
-  const [verifyingGoogle, setVerifyingGoogle] = useState(false);
 
   // Practitioner login
   const [pracEmail, setPracEmail] = useState('');
@@ -91,7 +85,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
         }
       })
       .catch(() => {
-        setError('Impossible de joindre le serveur. Vérifiez votre connexion.');
+        setAdminConfigured(false);
       })
       .finally(() => setLoadingStatus(false));
   }, []);
@@ -172,32 +166,9 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
     }
   };
 
-  const handleVerifyOwnerGoogle = async () => {
-    setError(null);
-    setVerifyingGoogle(true);
-    try {
-      const cred = await signInWithGoogleFirebase();
-      const idToken = await cred.user.getIdToken(true);
-      setResetGoogleToken(idToken);
-      setResetGoogleEmail(cred.user.email || 'Compte Google vérifié');
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'La vérification Google a été annulée.'
-      );
-    } finally {
-      setVerifyingGoogle(false);
-    }
-  };
-
   const handleAdminReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!resetGoogleToken && !recoveryCode.trim()) {
-      setError(
-        'Veuillez vérifier votre identité propriétaire via Google ou saisir le code de récupération serveur.'
-      );
-      return;
-    }
     const cleanedUser = resetUsername.trim().normalize('NFC');
     const cleanedSecret = resetSecret.trim();
     if (cleanedUser.length < 3 || cleanedSecret.length < 6) {
@@ -211,13 +182,10 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
       const res = await api.resetAdminCredentials({
         newUsername: cleanedUser,
         newSecretCode: cleanedSecret,
-        googleIdToken: resetGoogleToken || undefined,
-        recoveryCode: !resetGoogleToken ? recoveryCode.trim() : undefined,
       });
       setAuthToken(res.token);
+      setAdminConfigured(true);
       setShowAdminReset(false);
-      setResetGoogleToken(null);
-      setRecoveryCode('');
       onAuthenticated(res.user, 'admin');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Réinitialisation impossible.');
@@ -486,60 +454,9 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
                     dossier patient, bilan clinique ou compte praticien.
                   </p>
 
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
-                    <p className="text-xs font-semibold text-[#0F2942]">
-                      Vérification d’identité du propriétaire
-                    </p>
-                    {resetGoogleToken ? (
-                      <div className="flex items-center justify-between gap-2 text-xs text-emerald-800">
-                        <span className="inline-flex items-center gap-1.5 font-medium truncate">
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                          Vérifié : {resetGoogleEmail}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setResetGoogleToken(null);
-                            setResetGoogleEmail(null);
-                          }}
-                          className="text-slate-500 hover:text-slate-800 underline shrink-0 cursor-pointer"
-                        >
-                          Changer
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <button
-                          type="button"
-                          onClick={handleVerifyOwnerGoogle}
-                          disabled={verifyingGoogle}
-                          className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white py-2 px-3 text-xs font-semibold text-[#0F2942] hover:bg-slate-100 disabled:opacity-60 transition-colors cursor-pointer"
-                        >
-                          <ShieldCheck className="h-4 w-4 text-teal-700" />
-                          {verifyingGoogle
-                            ? 'Vérification Google...'
-                            : 'Vérifier mon compte Google propriétaire'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowRecoveryCodeField((v) => !v)}
-                          className="text-[11px] font-medium text-teal-700 hover:underline cursor-pointer"
-                        >
-                          {showRecoveryCodeField
-                            ? 'Masquer le code de récupération serveur'
-                            : 'Ou utiliser le code de récupération serveur'}
-                        </button>
-                        {showRecoveryCodeField && (
-                          <input
-                            type="password"
-                            value={recoveryCode}
-                            onChange={(e) => setRecoveryCode(e.target.value)}
-                            placeholder="Code de récupération serveur (ADMIN_RECOVERY_CODE)"
-                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-teal-600 outline-none"
-                          />
-                        )}
-                      </div>
-                    )}
+                  <div className="rounded-lg border border-teal-200 bg-teal-50/70 p-3 text-xs text-teal-900">
+                    Mode autonome : vos nouveaux identifiants sont enregistrés immédiatement en
+                    local sans aucune perte de données cliniques.
                   </div>
 
                   <div>

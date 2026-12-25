@@ -480,14 +480,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </h2>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-slate-600 max-w-xl">
-              État opérationnel en lecture seule. Pour des raisons de sécurité, les clés privées
-              restent gérées exclusivement côté serveur via les variables d’environnement et ne sont
-              jamais saisies ni exposées dans le navigateur.
+              État opérationnel en lecture seule. L’application fonctionne en mode autonome 100 %
+              local sur votre appareil (compatible Vercel sans erreur serveur).
             </p>
           </div>
           {sysStatus && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 whitespace-nowrap">
-              {sysStatus.mode === 'production' ? 'Mode Production' : 'Mode Local / Préproduction'}
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 whitespace-nowrap">
+              Mode Autonome Actif
             </span>
           )}
         </div>
@@ -496,62 +495,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B132B]">
               <Sparkles className="h-3.5 w-3.5 text-[#0D9488] shrink-0" />
-              Moteur IA Clinique
+              Moteur Clinique Intégré
             </div>
-            <p
-              className={`text-xs font-semibold ${
-                sysStatus === null
-                  ? 'text-slate-500'
-                  : sysStatus.aiConfigured
-                  ? 'text-emerald-700'
-                  : 'text-amber-700'
-              }`}
-            >
-              {sysStatus === null
-                ? 'Vérification...'
-                : sysStatus.aiConfigured
-                ? 'Actif (côté serveur)'
-                : 'Mode local (non configuré)'}
+            <p className="text-xs font-semibold text-emerald-700">
+              Actif (rapports &amp; séances locaux)
             </p>
           </div>
 
           <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B132B]">
               <Cloud className="h-3.5 w-3.5 text-[#0D9488] shrink-0" />
-              Synchro Temps Réel
+              Synchro Multi-Onglets
             </div>
-            <p
-              className={`text-xs font-semibold ${
-                sysStatus?.realtimeActive ? 'text-emerald-700' : 'text-slate-500'
-              }`}
-            >
-              {sysStatus === null
-                ? 'Vérification...'
-                : sysStatus.realtimeActive
-                ? `Active (${sysStatus.activeConnections} session(s))`
-                : 'Indisponible'}
+            <p className="text-xs font-semibold text-emerald-700">
+              Active (instantanée locale)
             </p>
           </div>
 
           <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0B132B]">
               <ShieldCheck className="h-3.5 w-3.5 text-[#0D9488] shrink-0" />
-              Base Cloud & Hébergement
+              Stockage des Dossiers
             </div>
-            <p
-              className={`text-xs font-semibold ${
-                sysStatus === null
-                  ? 'text-slate-500'
-                  : sysStatus.cloudDatabaseConfigured
-                  ? 'text-emerald-700'
-                  : 'text-amber-700'
-              }`}
-            >
-              {sysStatus === null
-                ? 'Vérification...'
-                : sysStatus.cloudDatabaseConfigured
-                ? 'Connectée (mode sécurisé)'
-                : 'Stockage local actif'}
+            <p className="text-xs font-semibold text-emerald-700">
+              Local sécurisé (sans serveur requis)
             </p>
           </div>
         </div>

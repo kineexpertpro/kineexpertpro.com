@@ -315,6 +315,12 @@ function AppInner() {
         ) {
           setAdminSyncTick((t) => t + 1);
           loadAdminMetric();
+        } else if (event.type === 'store:updated') {
+          loadPatients();
+          if (user.role === 'admin') {
+            setAdminSyncTick((t) => t + 1);
+            loadAdminMetric();
+          }
         }
       },
     });
